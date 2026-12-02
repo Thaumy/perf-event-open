@@ -1,6 +1,6 @@
 [package]
 name = "perf-event-open"
-version = "0.7.3"
+version = "0.8.0"
 edition = "2021"
 license = "MIT"
 keywords = ["perf_event_open", "performance", "linux", "perf"]
