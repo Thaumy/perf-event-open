@@ -21,7 +21,6 @@ fn main() -> Result<()> {
     fs::create_dir_all(patches_dir)
         .with_context(|| format!("failed to create dir: {:?}", patches_dir))?;
 
-    //let mut header_paths: Vec<_> = fs::read_dir(headers_dir)
     let mut header_dirs = fs::read_dir(headers_dir)
         .with_context(|| format!("failed to read dir: {:?}", headers_dir))?
         .collect::<io::Result<Vec<_>>>()
