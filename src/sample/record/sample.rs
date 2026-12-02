@@ -24,9 +24,9 @@ pub struct Sample {
     /// [`Cgroup::id`][crate::sample::record::cgroup::Cgroup::id].
     pub cgroup: Option<u64>,
     /// Call chain (stack backtrace).
-    pub call_chain: Option<Vec<CallChain>>,
+    pub call_chain: Option<Box<[CallChain]>>,
     /// User stack.
-    pub user_stack: Option<Vec<u8>>,
+    pub user_stack: Option<Box<[u8]>>,
 
     /// Data address.
     ///
@@ -55,16 +55,16 @@ pub struct Sample {
     pub code_page_size: Option<u64>,
 
     /// Registers at sample time.
-    pub user_regs: Option<(Vec<u64>, Abi)>,
+    pub user_regs: Option<(Box<[u64]>, Abi)>,
     /// Registers at interrupt (event overflow).
-    pub intr_regs: Option<(Vec<u64>, Abi)>,
+    pub intr_regs: Option<(Box<[u64]>, Abi)>,
 
     /// Raw data.
     ///
     /// This raw data is opaque with respect to the ABI. The ABI doesn't make
     /// any promises with respect to the stability of its content, it may vary
     /// depending on event, hardware, and kernel version.
-    pub raw: Option<Vec<u8>>,
+    pub raw: Option<Box<[u8]>>,
     /// LBR data.
     ///
     /// This provides a record of recent branches, as provided by CPU branch sampling
@@ -73,7 +73,7 @@ pub struct Sample {
     /// Not all hardware supports this feature.
     pub lbr: Option<Lbr>,
     /// A snapshot of the AUX area.
-    pub aux: Option<Vec<u8>>,
+    pub aux: Option<Box<[u8]>>,
     /// The sources of any transactional memory aborts.
     pub txn: Option<Txn>,
     /// A hardware provided [weight][crate::sample::record::sample::Sample::weight]
@@ -236,7 +236,7 @@ impl Sample {
             ptr = unsafe { ptr.add(len) };
             // https://github.com/torvalds/linux/blob/v6.13/include/linux/perf_event.h#L1303
             ptr = unsafe { ptr.add(ptr.align_offset(align_of::<u64>())) };
-            bytes.to_vec()
+            bytes.into()
         });
         let lbr = when!(PERF_SAMPLE_BRANCH_STACK, {
             unsafe { parse_lbr(&mut ptr, branch_sample_type) }
@@ -255,7 +255,7 @@ impl Sample {
             } else {
                 0
             };
-            bytes[..dyn_len as _].to_vec()
+            bytes[..dyn_len as _].into()
         });
         #[cfg(feature = "linux-5.12")]
         let weight = if when!(PERF_SAMPLE_WEIGHT) {
@@ -303,7 +303,7 @@ impl Sample {
             when!(PERF_SAMPLE_AUX, {
                 let len = unsafe { deref_offset::<u64>(&mut ptr) } as usize;
                 let bytes = unsafe { slice::from_raw_parts(ptr, len as _) };
-                bytes.to_vec()
+                bytes.into()
             })
         );
 
@@ -366,15 +366,15 @@ super::debug!(Sample {
     {weight?},
 });
 
-unsafe fn parse_call_chain(ptr: &mut *const u8) -> Vec<CallChain> {
+unsafe fn parse_call_chain(ptr: &mut *const u8) -> Box<[CallChain]> {
     let len = unsafe { deref_offset::<u64>(ptr) } as usize;
     if len == 0 {
-        return vec![];
+        return Box::new([]);
     }
 
     let mut left = unsafe { slice::from_raw_parts(*ptr as *const u64, len) };
 
-    fn collect_ips(left: &mut &[u64]) -> Vec<u64> {
+    fn collect_ips(left: &mut &[u64]) -> Box<[u64]> {
         let mut i = 0;
         while i < left.len() {
             // marker range: [-4095, -1]
@@ -383,7 +383,7 @@ unsafe fn parse_call_chain(ptr: &mut *const u8) -> Vec<CallChain> {
             }
             i += 1;
         }
-        let ips = left[..i].to_vec();
+        let ips = left[..i].into();
         *left = &left[i..];
         ips
     }
@@ -421,10 +421,10 @@ unsafe fn parse_call_chain(ptr: &mut *const u8) -> Vec<CallChain> {
 
     *ptr = unsafe { ptr.add(len * size_of::<u64>()) };
 
-    call_chains
+    call_chains.into_boxed_slice()
 }
 
-unsafe fn parse_regs(ptr: &mut *const u8, len: usize) -> Option<(Vec<u64>, Abi)> {
+unsafe fn parse_regs(ptr: &mut *const u8, len: usize) -> Option<(Box<[u64]>, Abi)> {
     let abi = unsafe { deref_offset::<u64>(ptr) } as u32;
 
     // PERF_SAMPLE_REGS_USER: https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L7589
@@ -441,7 +441,7 @@ unsafe fn parse_regs(ptr: &mut *const u8, len: usize) -> Option<(Vec<u64>, Abi)>
         _ => return None,
     };
 
-    Some((regs.to_vec(), abi))
+    Some((regs.into(), abi))
 }
 
 unsafe fn parse_lbr(ptr: &mut *const u8, branch_sample_type: u64) -> Option<Lbr> {
@@ -800,7 +800,7 @@ unsafe fn parse_data_source(ptr: &mut *const u8) -> DataSource {
 pub enum CallChain {
     // PERF_CONTEXT_USER
     /// Call chain in user context.
-    User(Vec<u64>),
+    User(Box<[u64]>),
     /// Deferred user call chain.
     ///
     /// This is a reference to the upcoming [`CallChainDeferred`][crate::sample::record::call_chain::CallChainDeferred]
@@ -817,26 +817,26 @@ pub enum CallChain {
 
     // PERF_CONTEXT_KERNEL
     /// Call chain in kernel context.
-    Kernel(Vec<u64>),
+    Kernel(Box<[u64]>),
 
     // PERF_CONTEXT_HV
     /// Call chain in hypervisor context.
-    Hv(Vec<u64>),
+    Hv(Box<[u64]>),
 
     // PERF_CONTEXT_GUEST
     /// Call chain in guest context.
-    Guest(Vec<u64>),
+    Guest(Box<[u64]>),
     // PERF_CONTEXT_GUEST_USER
     /// Call chain in guest user context.
-    GuestUser(Vec<u64>),
+    GuestUser(Box<[u64]>),
     // PERF_CONTEXT_GUEST_KERNEL
     /// Call chain in guest kernel context.
-    GuestKernel(Vec<u64>),
+    GuestKernel(Box<[u64]>),
 
     /// Call chain in unknown context.
     ///
     /// This is for compatibility, not ABI.
-    Unknown(Vec<u64>),
+    Unknown(Box<[u64]>),
 }
 
 /// LBR data.
@@ -855,7 +855,7 @@ pub struct Lbr {
     pub hw_index: Option<u64>,
 
     /// LBR entries.
-    pub entries: Vec<Entry>,
+    pub entries: Box<[Entry]>,
 }
 
 super::debug!(Lbr {

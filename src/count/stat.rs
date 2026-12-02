@@ -35,7 +35,7 @@ pub struct Stat {
     pub lost_records: Option<u64>,
 
     /// Sibling event statistics.
-    pub siblings: Vec<SiblingStat>,
+    pub siblings: Box<[SiblingStat]>,
 }
 
 impl Stat {
@@ -82,7 +82,7 @@ impl Stat {
                 time_enabled,
                 time_running,
                 lost_records,
-                siblings: vec![],
+                siblings: Box::new([]),
             }
         } else {
             let nr: u64 = unsafe { deref_offset(ptr) };
