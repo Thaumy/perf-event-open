@@ -3,7 +3,6 @@ name = "perf-event-open"
 version = "0.7.2"
 edition = "2021"
 license = "MIT"
-homepage = "https://github.com/Thaumy/perf-event-open"
 keywords = ["perf_event_open", "performance", "linux", "perf"]
 repository = "https://github.com/Thaumy/perf-event-open"
 description = "Full-featured support for the perf_event_open syscall."
