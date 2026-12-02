@@ -85,7 +85,7 @@ pub struct CallChainDeferred {
     /// See also [`CallChain::UserDeferred`][crate::sample::record::sample::CallChain::UserDeferred].
     pub cookie: u64,
     /// Call chain in user context.
-    pub call_chain: Vec<u64>,
+    pub call_chain: Box<[u64]>,
 }
 
 impl CallChainDeferred {
@@ -111,7 +111,7 @@ impl CallChainDeferred {
         let cookie = unsafe { deref_offset(&mut ptr) };
 
         let len = unsafe { deref_offset::<u64>(&mut ptr) } as usize;
-        let call_chain = unsafe { slice::from_raw_parts(ptr as *const u64, len) }.to_vec();
+        let call_chain = unsafe { slice::from_raw_parts(ptr as *const u64, len) }.into();
         ptr = unsafe { ptr.add(len * size_of::<u64>()) };
 
         let record_id = sample_id_all.map(|SampleType(ty)| unsafe { RecordId::from_ptr(ptr, ty) });

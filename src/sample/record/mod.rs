@@ -107,7 +107,7 @@ pub enum Record {
     /// Unknown record type.
     ///
     /// This is for compatibility, not ABI.
-    Unknown(Vec<u8>),
+    Unknown(Box<[u8]>),
 }
 
 impl Debug for Record {
@@ -503,7 +503,7 @@ impl Parser {
             b::PERF_RECORD_CALLCHAIN_DEFERRED => {
                 from(unsafe { CallChainDeferred::from_ptr(ptr, sample_id_all) })
             }
-            _ => Record::Unknown(bytes.to_vec()), // For compatibility, not ABI.
+            _ => Record::Unknown(bytes.into()), // For compatibility, not ABI.
         };
 
         (record_priv, record, size as usize)
