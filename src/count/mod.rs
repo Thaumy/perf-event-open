@@ -290,7 +290,7 @@ impl Counter {
     /// how many IDs were lost.
     ///
     /// Since `linux-4.16`: <https://github.com/torvalds/linux/commit/f371b304f12e31fe30207c41ca7754564e0ea4dc>
-    pub fn query_bpf(&self, buf_len: u32) -> Result<(Vec<u32>, Option<u32>)> {
+    pub fn query_bpf(&self, buf_len: u32) -> Result<(Box<[u32]>, Option<u32>)> {
         #[cfg(feature = "linux-4.16")]
         return {
             use std::mem::{transmute, MaybeUninit};
@@ -303,7 +303,7 @@ impl Counter {
 
             let ids_len = buf_len;
             let buf_len = 2_usize.saturating_add(ids_len as _);
-            let mut buf = vec![MaybeUninit::uninit(); buf_len];
+            let mut buf = vec![MaybeUninit::uninit(); buf_len].into_boxed_slice();
             // It's impossible to overflow the buffer when ids_len + 2 > usize::MAX,
             // because the machine can never have that many memory addresses.
             buf[0] = MaybeUninit::new(ids_len); // set `ids_len`
@@ -321,11 +321,11 @@ impl Counter {
 
                     // https://github.com/torvalds/linux/blob/v6.13/kernel/bpf/core.c#L2731
                     if ids_len == 0 {
-                        return Ok((vec![], Some(prog_cnt).filter(|n| *n > 0)));
+                        return Ok((Box::new([]), Some(prog_cnt).filter(|n| *n > 0)));
                     }
 
-                    let ids = buf[2..2 + (prog_cnt as usize)].to_vec();
-                    let ids = unsafe { transmute::<Vec<_>, Vec<u32>>(ids) };
+                    let ids: Box<[_]> = buf[2..2 + (prog_cnt as usize)].into();
+                    let ids = unsafe { transmute::<Box<_>, Box<[u32]>>(ids) };
 
                     Ok((ids, None))
                 }
@@ -340,8 +340,8 @@ impl Counter {
                     if errno == libc::ENOSPC {
                         let prog_cnt = unsafe { buf[1].assume_init() };
 
-                        let ids = buf[2..].to_vec();
-                        let ids = unsafe { transmute::<Vec<_>, Vec<u32>>(ids) };
+                        let ids: Box<[_]> = buf[2..].into();
+                        let ids = unsafe { transmute::<Box<_>, Box<[u32]>>(ids) };
 
                         return Ok((ids, Some(prog_cnt - ids_len)));
                     }

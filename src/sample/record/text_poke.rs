@@ -50,9 +50,9 @@ pub struct TextPoke {
     /// Address.
     pub addr: u64,
     /// Old bytes.
-    pub old_bytes: Vec<u8>,
+    pub old_bytes: Box<[u8]>,
     /// New bytes.
-    pub new_bytes: Vec<u8>,
+    pub new_bytes: Box<[u8]>,
 }
 
 impl TextPoke {
@@ -87,8 +87,8 @@ impl TextPoke {
             unsafe { RecordId::from_ptr(ptr, ty) }
         });
 
-        let old_bytes = bytes[..old_len].to_vec();
-        let new_bytes = bytes[old_len..].to_vec();
+        let old_bytes = bytes[..old_len].into();
+        let new_bytes = bytes[old_len..].into();
 
         Self {
             record_id,

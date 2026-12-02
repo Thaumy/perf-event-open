@@ -15,10 +15,10 @@ impl<'a> Iter<'a> {
     ///
     /// `max_chunk_len` specifies the maximum length of a chunk that can be produced
     /// at one time, unlimited if `None`.
-    pub fn next(&mut self, max_chunk_len: Option<NonZeroUsize>) -> Option<Vec<u8>> {
+    pub fn next(&mut self, max_chunk_len: Option<NonZeroUsize>) -> Option<Box<[u8]>> {
         self.0
             .lending_next(max_chunk_len)
-            .map(|cc| cc.as_bytes().to_vec())
+            .map(|cc| cc.as_bytes().into())
     }
 
     /// Returns the underlying COW iterator.
@@ -46,21 +46,21 @@ impl AsyncIter<'_> {
         self: Pin<&mut Self>,
         cx: &mut Context<'_>,
         max_chunk_len: Option<NonZeroUsize>,
-    ) -> Poll<Option<Vec<u8>>> {
+    ) -> Poll<Option<Box<[u8]>>> {
         self.get_mut()
             .0
             .poll_lending_next(cx, max_chunk_len)
-            .map(|it| it.map(|cc| cc.as_bytes().to_vec()))
+            .map(|it| it.map(|cc| cc.as_bytes().into()))
     }
 
     /// Advances the iterator and returns the next value.
     ///
     /// `max_chunk_len` specifies the maximum length of a chunk that can be produced
     /// at one time, unlimited if `None`.
-    pub async fn next(&mut self, max_chunk_len: Option<NonZeroUsize>) -> Option<Vec<u8>> {
+    pub async fn next(&mut self, max_chunk_len: Option<NonZeroUsize>) -> Option<Box<[u8]>> {
         self.0
             .lending_next(max_chunk_len)
             .await
-            .map(|cc| cc.as_bytes().to_vec())
+            .map(|cc| cc.as_bytes().into())
     }
 }
