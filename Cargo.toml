@@ -10,6 +10,7 @@ documentation = "https://docs.rs/perf-event-open"
 rust-version = "1.80.0"
 
 [features]
+default = ["latest"]
 "serde" = ["dep:serde", "arrayvec/serde"]
 "latest" = ["linux-7.0"]
 "linux-7.0" = ["linux-6.19"]
