@@ -324,6 +324,7 @@ impl Counter {
 
                     Ok((ids, None))
                 }
+                #[cfg(any(target_os = "linux", target_os = "android"))]
                 Err(e) => {
                     let option = e.raw_os_error();
 
@@ -342,6 +343,8 @@ impl Counter {
 
                     Err(e)
                 }
+                #[cfg(not(any(target_os = "linux", target_os = "android")))]
+                Err(e) => Err(e),
             }
         };
         #[cfg(not(feature = "linux-4.16"))]
