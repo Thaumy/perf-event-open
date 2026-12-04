@@ -19,7 +19,7 @@ use task::{Exit, Fork};
 use text_poke::TextPoke;
 use throttle::{Throttle, Unthrottle};
 
-use super::rb::CowChunk;
+use super::ring_buf::CowChunk;
 use crate::ffi::{bindings as b, deref_offset, Attr};
 
 pub mod auxiliary;

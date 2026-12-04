@@ -5,7 +5,7 @@ use std::ptr::copy_nonoverlapping;
 use std::slice;
 use std::sync::atomic::{AtomicU64, Ordering as MemOrd};
 
-use crate::sample::rb::CowChunk;
+use crate::sample::ring_buf::CowChunk;
 
 pub struct RingBuf<'a> {
     alloc: &'a [UnsafeCell<u8>],
@@ -28,7 +28,7 @@ impl<'a> RingBuf<'a> {
 
     /// # Safety
     ///
-    /// See [`crate::sample::rb::RingBuf::lending_pop`].
+    /// See [`crate::sample::ring_buf::RingBuf::lending_pop`].
     pub unsafe fn lending_pop(&self, max_chunk_len: Option<NonZeroUsize>) -> Option<CowChunk<'a>> {
         let rb_ptr = self.alloc.as_ptr().cast::<u8>();
         let size = self.alloc.len();
