@@ -10,8 +10,8 @@ use std::task::{Context, Poll};
 use futures::task::AtomicWaker;
 
 use crate::ffi::syscall;
-use crate::sample::auxiliary::rb::RingBuf;
-use crate::sample::rb::CowChunk;
+use crate::sample::auxiliary::ring_buf::RingBuf;
+use crate::sample::ring_buf::CowChunk;
 
 /// COW (copy-on-write) AUX area iterator.
 ///

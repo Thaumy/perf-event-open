@@ -9,8 +9,8 @@ use std::task::{Context, Poll};
 use futures::task::AtomicWaker;
 
 use crate::ffi::syscall;
-use crate::sample::rb::RingBuf;
 use crate::sample::record::{Parser, RawRecord};
+use crate::sample::ring_buf::RingBuf;
 
 /// COW (copy-on-write) record iterator.
 ///

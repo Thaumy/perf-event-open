@@ -5,13 +5,13 @@ use std::sync::atomic::AtomicU64;
 use std::{ptr, slice};
 
 use iter::{CowIter, Iter};
-use rb::RingBuf;
+use ring_buf::RingBuf;
 
 use super::mmap::Mmap;
 use crate::ffi::Metadata;
 
 pub mod iter;
-mod rb;
+mod ring_buf;
 
 /// AUX tracer.
 ///

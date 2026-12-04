@@ -9,16 +9,16 @@ use std::{hint, ptr, slice};
 use auxiliary::AuxTracer;
 use iter::{CowIter, Iter};
 use mmap::Mmap;
-use rb::RingBuf;
 use record::Parser;
+use ring_buf::RingBuf;
 
 use crate::ffi::{bindings as b, syscall, Attr, Metadata, PAGE_SIZE};
 
 pub mod auxiliary;
 pub mod iter;
 mod mmap;
-pub mod rb;
 pub mod record;
+pub mod ring_buf;
 
 /// Event sampler.
 ///
