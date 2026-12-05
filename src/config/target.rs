@@ -1,113 +1,113 @@
-use std::fs::File;
-use std::os::fd::AsRawFd;
+use std::os::fd::OwnedFd;
+use std::sync::Arc;
 
-use crate::ffi::bindings as b;
-
-/// Monitor all processes (if [`Proc`] is not set) or all CPUs (if [`Cpu`] is
-/// not set).
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct All;
-
-/// Which CPU to monitor.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Cpu(pub u32);
-
-impl Cpu {
-    /// Monitor all CPUs.
-    ///
-    /// This is an alias for [`All`].
-    pub const ALL: All = All;
-}
-
-/// Which process (thread) to monitor.
-///
-/// Construct with pid or tid.
-///
-/// `Proc(0)` indicates the current thread.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Proc(pub u32);
-
-impl Proc {
-    /// Monitor all processes.
-    ///
-    /// This is an alias for [`All`].
-    pub const ALL: All = All;
-
-    /// Monitor the current thread.
-    pub const CURRENT: Proc = Proc(0);
-}
-
-/// Which cgroup to monitor.
-///
-/// For instance, if the cgroup to monitor is called test, then a file descriptor
-/// opened on `/dev/cgroup/test` should be passed (assuming cgroupfs is mounted
-/// on `/dev/cgroup`).
-///
-/// cgroup monitoring is available only for system-wide events
-/// and may therefore require extra permissions.
-#[derive(Copy, Clone, Debug)]
-pub struct Cgroup<'a>(pub &'a File);
-
-/// Event target, the process (or cgroup) and CPU to monitor.
-///
-/// To create an event target, combine these types in a tuple: [`Proc`] (or
-/// [`Cgroup`]), [`Cpu`] and [`All`].
-///
-/// For example, we want to monitor process with pid 12345 on all CPUs:
-/// `(Proc(12345), Cpu::ALL)`. The order of types in the tuples is not sensitive
-/// because we impl `Into<Target>` for these swapped tuples, e.g. `(Cpu::ALL,
-/// Proc(12345))` has the same semantics as the example above.
-///
-/// This design limits what we can monitor at compile time. For example,
-/// the kernel does not support monitoring any process on all CPUs,
-/// or a cgroup on all CPUs.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct Target {
-    pub(crate) pid: i32,
-    pub(crate) cpu: i32,
-    pub(crate) flags: u64,
-}
-
-macro_rules! into_target {
-    ($ty:ty, $destruct:tt, $pid:expr, $cpu:expr, $flags:expr) => {
-        impl From<$ty> for Target {
-            fn from($destruct: $ty) -> Self {
-                Target {
-                    pid: $pid as _,
-                    cpu: $cpu as _,
-                    flags: $flags as _,
-                }
-            }
-        }
-    };
-}
-
-into_target!((Proc, Cpu), (Proc(pid), Cpu(cpu)), pid, cpu, 0);
-into_target!((Cpu, Proc), (Cpu(cpu), Proc(pid)), pid, cpu, 0);
-
-into_target!((Proc, All), (Proc(pid), _), pid, -1, 0);
-into_target!((All, Proc), (_, Proc(pid)), pid, -1, 0);
-
-into_target!((Cpu, All), (Cpu(cpu), _), -1, cpu, 0);
-into_target!((All, Cpu), (_, Cpu(cpu)), -1, cpu, 0);
-
-into_target!(
-    (Cgroup<'_>, Cpu),
-    (Cgroup(file), Cpu(cpu)),
-    file.as_raw_fd(),
-    cpu,
-    b::PERF_FLAG_PID_CGROUP
-);
-into_target!(
-    (Cpu, Cgroup<'_>),
-    (Cpu(cpu), Cgroup(file)),
-    file.as_raw_fd(),
-    cpu,
-    b::PERF_FLAG_PID_CGROUP
-);
-
-// For why `(CgroupFd, Any)` is invalid:
+// Monitor all tasks on all CPUs is invalid:
+// https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L12186
+// Monitor a cgroup on all CPUs is invalid:
 // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L12791
+
+/// Event target, the task (or cgroup) and CPU to monitor.
+///
+/// The kernel does not support monitoring all tasks on all CPUs,
+/// or a cgroup on all CPUs.
+#[derive(Clone)]
+pub struct Target {
+    pub(crate) task_or_cgrp: TaskOrCgrp,
+    pub(crate) cpu: i32,
+}
+
+#[derive(Clone)]
+pub(crate) enum TaskOrCgrp {
+    Task(i32),
+    Cgrp(Arc<OwnedFd>),
+}
+
+impl Target {
+    /// Monitor the sepcified `tid` on all CPUs.
+    ///
+    /// `tid = 0` indicates the current thread.
+    ///
+    /// Returns `None` when `tid` is greater than `i32::MAX`.
+    pub fn task(tid: u32) -> Option<Self> {
+        if tid > i32::MAX as _ {
+            return None;
+        }
+        Some(Self {
+            task_or_cgrp: TaskOrCgrp::Task(tid as _),
+            cpu: -1,
+        })
+    }
+
+    /// Monitor the current task on all CPUs.
+    ///
+    /// This is same to [`Target::task`] when `tid = 0`.
+    pub fn current_task() -> Self {
+        Self {
+            task_or_cgrp: TaskOrCgrp::Task(0),
+            cpu: -1,
+        }
+    }
+
+    /// Monitor the sepcified `tid` on `cpu`.
+    ///
+    /// `tid = 0` indicates the current thread.
+    ///
+    /// Returns `None` when `tid` or `cpu` is greater than `i32::MAX`.
+    pub fn task_on_cpu(tid: u32, cpu: u32) -> Option<Self> {
+        if tid > i32::MAX as _ || cpu > i32::MAX as _ {
+            return None;
+        }
+        Some(Self {
+            task_or_cgrp: TaskOrCgrp::Task(tid as _),
+            cpu: cpu as _,
+        })
+    }
+
+    /// Monitor the current task on `cpu`.
+    ///
+    /// This is same to [`Target::task_on_cpu`] when `tid = 0`.
+    ///
+    /// Returns `None` when `cpu` is greater than `i32::MAX`.
+    pub fn current_task_on_cpu(cpu: u32) -> Option<Self> {
+        if cpu > i32::MAX as _ {
+            return None;
+        }
+        Some(Self {
+            task_or_cgrp: TaskOrCgrp::Task(0),
+            cpu: cpu as _,
+        })
+    }
+
+    /// Monitor the sepcified `cgroup_fd` on `cpu`.
+    ///
+    /// For instance, if the cgroup to monitor is called test, then a file descriptor
+    /// opened on `/dev/cgroup/test` should be passed (assuming cgroupfs is mounted
+    /// on `/dev/cgroup`).
+    ///
+    /// cgroup monitoring is available only for system-wide events
+    /// and may therefore require extra permissions.
+    ///
+    /// Returns `None` when `cpu` is greater than `i32::MAX`.
+    pub fn cgroup_on_cpu(cgroup_fd: OwnedFd, cpu: u32) -> Option<Self> {
+        if cpu > i32::MAX as _ {
+            return None;
+        }
+        Some(Self {
+            task_or_cgrp: TaskOrCgrp::Cgrp(Arc::new(cgroup_fd)),
+            cpu: cpu as _,
+        })
+    }
+
+    /// Monitor all tasks on the sepcified `cpu`.
+    ///
+    /// Returns `None` when `cpu` is greater than `i32::MAX`.
+    pub fn cpu(cpu: u32) -> Option<Self> {
+        if cpu > i32::MAX as _ {
+            return None;
+        }
+        Some(Self {
+            task_or_cgrp: TaskOrCgrp::Task(-1),
+            cpu: cpu as _,
+        })
+    }
+}

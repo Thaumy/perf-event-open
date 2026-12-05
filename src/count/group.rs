@@ -9,6 +9,7 @@ use std::sync::Arc;
 use super::{Counter, Stat};
 use crate::config::sibling::attr::from;
 use crate::config::sibling::Opts;
+use crate::config::TaskOrCgrp;
 use crate::event::Event;
 use crate::ffi::{bindings as b, syscall};
 
@@ -115,14 +116,20 @@ impl CounterGroup {
         // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L12932
         // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L992
         // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L12926
-        let flags = leader.target.flags | b::PERF_FLAG_FD_CLOEXEC as u64;
+        let (tid_or_cgroup_fd, flags) = match &leader.target.task_or_cgrp {
+            TaskOrCgrp::Task(tid) => (*tid, b::PERF_FLAG_FD_CLOEXEC),
+            TaskOrCgrp::Cgrp(fd) => (
+                fd.as_raw_fd(),
+                b::PERF_FLAG_FD_CLOEXEC | b::PERF_FLAG_PID_CGROUP,
+            ),
+        };
         let perf = syscall!(
             perf_event_open,
             &attr,
-            leader.target.pid,
+            tid_or_cgroup_fd,
             leader.target.cpu,
             group_fd,
-            flags
+            flags as u64
         )?;
 
         let read_buf = {

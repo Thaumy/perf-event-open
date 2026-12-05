@@ -3,12 +3,13 @@ use std::cell::UnsafeCell;
 use std::ffi::CStr;
 use std::fs::File;
 use std::io::{self, Error, ErrorKind, Result};
+use std::os::fd::AsRawFd;
 use std::sync::Arc;
 use std::{ptr, slice};
 
 use super::sample::Sampler;
 use crate::config::attr::from;
-use crate::config::{Opts, Target};
+use crate::config::{Opts, Target, TaskOrCgrp};
 use crate::event::Event;
 use crate::ffi::{bindings as b, syscall, Attr};
 
@@ -81,13 +82,25 @@ impl Counter {
     /// Creates a new event counter.
     pub fn new(
         event: impl TryInto<Event, Error = io::Error>,
-        target: impl Into<Target>,
+        target: Target,
         opts: impl Borrow<Opts>,
     ) -> Result<Self> {
-        let target = target.into();
         let attr = from(event.try_into()?.0, opts.borrow())?;
-        let flags = target.flags | b::PERF_FLAG_FD_CLOEXEC as u64;
-        let perf = syscall!(perf_event_open, &attr, target.pid, target.cpu, -1, flags)?;
+        let (tid_or_cgroup_fd, flags) = match &target.task_or_cgrp {
+            TaskOrCgrp::Task(tid) => (*tid, b::PERF_FLAG_FD_CLOEXEC),
+            TaskOrCgrp::Cgrp(fd) => (
+                fd.as_raw_fd(),
+                b::PERF_FLAG_FD_CLOEXEC | b::PERF_FLAG_PID_CGROUP,
+            ),
+        };
+        let perf = syscall!(
+            perf_event_open,
+            &attr,
+            tid_or_cgroup_fd,
+            target.cpu,
+            -1,
+            flags as u64
+        )?;
 
         let read_buf = {
             // Now there is only one event in the group, if in the future this counter

@@ -851,8 +851,8 @@ pub struct WakeUp {
 /// as soon as data is available. With this option we can configure the number
 /// of bytes or samples that triggers the wake up.
 ///
-/// If we specify the [`Proc`] instead of [`All`], asynchronous iterators
-/// will be woken up when the target process exits.
+/// If we specify the task to be monitored, asynchronous iterators
+/// will be woken up when the target task exits.
 ///
 /// # Examples
 ///
