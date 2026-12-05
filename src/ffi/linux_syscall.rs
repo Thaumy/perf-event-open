@@ -9,9 +9,9 @@ use libc::epoll_event;
 
 use super::Attr;
 
-pub fn perf_event_open(attr: &Attr, pid: i32, cpu: i32, group_fd: i32, flags: u64) -> Result<File> {
+pub fn perf_event_open(attr: &Attr, tid: i32, cpu: i32, group_fd: i32, flags: u64) -> Result<File> {
     let num = libc::SYS_perf_event_open;
-    let fd = unsafe { libc::syscall(num, attr, pid, cpu, group_fd, flags) };
+    let fd = unsafe { libc::syscall(num, attr, tid, cpu, group_fd, flags) };
     if fd != -1 {
         Ok(unsafe { File::from_raw_fd(fd as _) })
     } else {
