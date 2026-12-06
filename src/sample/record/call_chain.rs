@@ -12,12 +12,12 @@ use super::RecordId;
 /// # #[cfg(not(feature = "linux-6.19"))]
 /// # return;
 /// #
-/// use perf_event_open::config::{CallChain, Cpu, Opts, Proc, SampleOn};
+/// use perf_event_open::config::{CallChain, Opts, SampleOn, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
 /// let event = Software::TaskClock;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 ///
 /// let mut opts = Opts::default();
 /// opts.sample_on = SampleOn::Count(1_000_000); // 1ms
@@ -47,8 +47,8 @@ use super::RecordId;
 /// for it in sampler.iter().unwrap() {
 ///     println!("{:-?}", it);
 ///     #
-///     # use perf_event_open::sample::record::Record;
 ///     # use perf_event_open::sample::record::sample::CallChain;
+///     # use perf_event_open::sample::record::Record;
 ///     # match it.1 {
 ///     #     Record::Sample(s) => {
 ///     #         if s.call_chain

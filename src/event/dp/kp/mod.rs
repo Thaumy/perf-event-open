@@ -20,7 +20,7 @@ const RETPROBE_PATH: &str = "/sys/bus/event_source/devices/kprobe/format/retprob
 /// Running this example may require root privileges.
 ///
 /// ```rust, no_run
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::dp::Kprobe;
 ///
@@ -29,8 +29,7 @@ const RETPROBE_PATH: &str = "/sys/bus/event_source/devices/kprobe/format/retprob
 ///     name: c"do_sys_openat2",
 ///     offset: 0,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.
@@ -98,7 +97,7 @@ impl TryFrom<Kprobe> for Event {
 /// Running this example may require root privileges.
 ///
 /// ```rust, no_run
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::dp::Kretprobe;
 ///
@@ -107,8 +106,7 @@ impl TryFrom<Kprobe> for Event {
 ///     name: c"do_sys_openat2",
 ///     offset: 0,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

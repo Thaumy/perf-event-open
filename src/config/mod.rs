@@ -107,7 +107,7 @@ pub struct Opts {
     /// use std::sync::mpsc::channel;
     /// use std::thread;
     ///
-    /// use perf_event_open::config::{Cpu, OnExecve, Opts, Proc, SampleOn, SigData};
+    /// use perf_event_open::config::{OnExecve, Opts, SampleOn, SigData, Target};
     /// use perf_event_open::count::Counter;
     /// use perf_event_open::event::sw::Software;
     ///
@@ -139,7 +139,7 @@ pub struct Opts {
     ///         }
     ///
     ///         let act = libc::sigaction {
-    ///             sa_sigaction: handler as _,
+    ///             sa_sigaction: handler as *const () as usize,
     ///             sa_mask: unsafe { std::mem::zeroed() },
     ///             sa_flags: libc::SA_SIGINFO,
     ///             sa_restorer: None,
@@ -159,7 +159,7 @@ pub struct Opts {
     /// });
     ///
     /// let event = Software::TaskClock;
-    /// let target = (Proc(pid_rx.recv().unwrap() as _), Cpu::ALL);
+    /// let target = Target::task(pid_rx.recv().unwrap() as _).unwrap();
     ///
     /// let mut opts = Opts::default();
     /// opts.sample_on = SampleOn::Freq(1000);
@@ -222,7 +222,7 @@ pub struct Priv {
 pub enum Inherit {
     /// New child tasks will inherit the counter.
     ///
-    /// This indicates if the process we monitoring creates new tasks (child process or
+    /// This indicates if the task we monitoring creates new tasks (child process or
     /// thread), the counter will count events that happens in these tasks.
     ///
     /// This applies only to new children, not to any existing children at the time
@@ -341,24 +341,23 @@ impl StatFormat {
 /// # let result = std::panic::catch_unwind(|| {
 /// use std::os::fd::AsRawFd;
 /// use std::ptr::null_mut;
-/// use std::sync::atomic::AtomicBool;
-/// use std::sync::atomic::Ordering;
+/// use std::sync::atomic::{AtomicBool, Ordering};
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc, SampleOn};
+/// use perf_event_open::config::{Opts, SampleOn, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
 /// static IN: AtomicBool = AtomicBool::new(false);
 ///
 /// let event = Software::TaskClock;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 /// let mut opts = Opts::default();
 /// opts.sample_on = SampleOn::Count(1_000_000); // 1ms
 ///
 /// let counter = Counter::new(event, target, opts).unwrap();
 ///
 /// // Enable I/O signals from perf event fd to the current process.
-/// let fd = counter.file().as_raw_fd();
+/// let fd = counter.as_fd().as_raw_fd();
 /// unsafe {
 ///     libc::fcntl(fd, libc::F_SETFL, libc::O_ASYNC);
 ///     // The value of `F_SETSIG` is 10, and libc crate does not have
@@ -374,7 +373,7 @@ impl StatFormat {
 ///     IN.store(true, Ordering::Relaxed);
 /// }
 /// let act = libc::sigaction {
-///     sa_sigaction: handler as _,
+///     sa_sigaction: handler as *const () as usize,
 ///     sa_mask: unsafe { std::mem::zeroed() },
 ///     sa_flags: libc::SA_SIGINFO,
 ///     sa_restorer: None,
@@ -858,12 +857,12 @@ pub struct WakeUp {
 ///
 /// ```rust
 /// # tokio_test::block_on(async {
-/// use perf_event_open::config::{Cpu, Opts, Proc, SampleOn, WakeUpOn};
+/// use perf_event_open::config::{Opts, SampleOn, Target, WakeUpOn};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
 /// let event = Software::TaskClock;
-/// let target = (Proc::ALL, Cpu(0));
+/// let target = Target::cpu(0).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.sample_on = SampleOn::Freq(1000);

@@ -8,16 +8,16 @@ use crate::ffi::bindings as b;
 /// Count page faults triggered by touching freshly allocated memory:
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
 /// let event = Software::PageFault;
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.
+///
 /// // Touch every page of a fresh allocation to trigger page faults.
 /// let mut buf = vec![0u8; 4096 * 1024];
 /// for page in buf.chunks_mut(4096) {
@@ -80,7 +80,7 @@ pub enum Software {
     /// Since `linux-4.4`: <https://github.com/torvalds/linux/commit/a43eec304259a6c637f4014a6d4767159b6a3aa3>
     BpfOutput,
 
-    /// The number of times the process has migrated to a new CPU.
+    /// The number of times the task has migrated to a new CPU.
     CpuMigration,
 }
 

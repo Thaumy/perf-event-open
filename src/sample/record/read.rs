@@ -11,12 +11,12 @@ use crate::ffi::deref_offset;
 /// # Examples
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Inherit, Opts, Proc};
+/// use perf_event_open::config::{Inherit, Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
 /// let event = Software::TaskClock;
-/// let target = (Proc::CURRENT, Cpu(0));
+/// let target = Target::current_task_on_cpu(0).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.inherit = Some(Inherit::NewChild);

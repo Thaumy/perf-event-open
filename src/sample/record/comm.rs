@@ -10,13 +10,13 @@ use crate::ffi::{bindings as b, deref_offset};
 /// # Examples
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 /// # use perf_event_open::sample::record::Record;
 ///
 /// let event = Software::Dummy;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 ///
 /// let mut opts = Opts::default();
 /// opts.extra_record.comm = true;
@@ -30,8 +30,7 @@ use crate::ffi::{bindings as b, deref_offset};
 /// unsafe { libc::prctl(libc::PR_SET_NAME, c"foo".as_ptr()) };
 ///
 /// # let mut vec = vec![];
-/// let mut iter = sampler.iter().unwrap();
-/// while let Some(it) = iter.next() {
+/// for it in sampler.iter().unwrap() {
 ///     println!("{:-?}", it);
 ///     # vec.push(it);
 /// }

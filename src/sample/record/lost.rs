@@ -26,13 +26,13 @@ use crate::ffi::deref_offset;
 /// use std::thread;
 /// use std::time::Duration;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc, SampleOn, WakeUpOn};
+/// use perf_event_open::config::{Opts, SampleOn, Target, WakeUpOn};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 /// use perf_event_open::sample::record::Record;
 ///
 /// let event = Software::TaskClock;
-/// let target = (Proc::ALL, Cpu(0));
+/// let target = Target::cpu(0).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.wake_up.on = WakeUpOn::Samples(1);

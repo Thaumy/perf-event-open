@@ -10,9 +10,9 @@ use crate::ffi::bindings as b;
 /// Running this example may require root privileges.
 ///
 /// ```rust, no_run
-/// use std::fs::{File, read_to_string};
+/// use std::fs::{read_to_string, File};
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::tp::Tracepoint;
 ///
@@ -22,8 +22,7 @@ use crate::ffi::bindings as b;
 /// let event = Tracepoint {
 ///     id: id.trim().parse().unwrap(),
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

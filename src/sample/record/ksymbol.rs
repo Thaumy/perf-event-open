@@ -14,7 +14,7 @@ use super::RecordId;
 /// use std::sync::mpsc::channel;
 /// use std::thread;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc, WakeUpOn};
+/// use perf_event_open::config::{Opts, Target, WakeUpOn};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
@@ -33,7 +33,7 @@ use super::RecordId;
 /// });
 ///
 /// let event = Software::Dummy;
-/// let target = (Proc(tid_rx.recv().unwrap() as _), Cpu::ALL);
+/// let target = Target::task(tid_rx.recv().unwrap() as _).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.wake_up.on = WakeUpOn::Bytes(1);

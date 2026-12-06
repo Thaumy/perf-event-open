@@ -31,7 +31,7 @@ impl<'a> CowIter<'a> {
     /// If AUX area tracing is active, operations in the closure should
     /// be quick and cheap. Slow iteration of raw bytes may throttle kernel threads
     /// from outputting new data to the AUX area, and heavy operations may affect
-    /// the performance of the target process.
+    /// the performance of the target task.
     pub fn lending_next(&mut self, max_chunk_len: Option<NonZeroUsize>) -> Option<CowChunk<'_>> {
         unsafe { self.rb.lending_pop(max_chunk_len) }
     }

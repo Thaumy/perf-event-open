@@ -29,17 +29,17 @@ impl<'a> CowIter<'a> {
     /// If sampling is active, operations in the closure should be quick and cheap.
     /// Slow iteration of raw bytes may throttle kernel threads from outputting new data
     /// to the ring buffer, and heavy operations may affect the performance of
-    /// the target process.
+    /// the target task.
     ///
     /// # Examples
     ///
     /// ``` rust
-    /// use perf_event_open::config::{Cpu, Opts, Proc, SampleOn, Size};
+    /// use perf_event_open::config::{Opts, SampleOn, Size, Target};
     /// use perf_event_open::count::Counter;
     /// use perf_event_open::event::sw::Software;
     ///
     /// let event = Software::TaskClock;
-    /// let target = (Proc::ALL, Cpu(0));
+    /// let target = Target::cpu(0).unwrap();
     ///
     /// let mut opts = Opts::default();
     /// opts.sample_on = SampleOn::Count(50_000); // 50us

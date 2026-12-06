@@ -6,13 +6,13 @@
 //! and samples the user stack for it.
 //!
 //! ```rust
-//! use perf_event_open::config::{Cpu, Opts, Proc, SampleOn, Size};
+//! use perf_event_open::config::{Opts, SampleOn, Size, Target};
 //! use perf_event_open::count::Counter;
 //! use perf_event_open::event::hw::Hardware;
 //!
-//! // Count retired instructions on current process, all CPUs.
+//! // Count retired instructions in the current task on all CPUs.
 //! let event = Hardware::Instr;
-//! let target = (Proc::CURRENT, Cpu::ALL);
+//! let target = Target::current_task();
 //!
 //! let mut opts = Opts::default();
 //! opts.sample_on = SampleOn::Freq(1000); // 1000 samples per second.

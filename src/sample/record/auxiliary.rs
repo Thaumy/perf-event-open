@@ -10,7 +10,7 @@ use super::RecordId;
 /// use std::thread;
 /// use std::time::Duration;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::dp::DynamicPmu;
 ///
@@ -35,7 +35,7 @@ use super::RecordId;
 ///     config2: 0,
 ///     config3: 0,
 /// };
-/// let target = (Proc(tid_rx.recv().unwrap() as _), Cpu::ALL);
+/// let target = Target::task(tid_rx.recv().unwrap() as _).unwrap();
 /// let opts = Opts::default();
 ///
 /// let counter = Counter::new(event, target, opts).unwrap();

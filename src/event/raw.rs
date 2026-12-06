@@ -9,7 +9,7 @@ use crate::ffi::bindings as b;
 /// the Intel SDM or AMD PPR) for the event and umask values.
 ///
 /// ```rust, no_run
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::raw::Raw;
 ///
@@ -20,8 +20,7 @@ use crate::ffi::bindings as b;
 ///     config2: 0,
 ///     config3: 0,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

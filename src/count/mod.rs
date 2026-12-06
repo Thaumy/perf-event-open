@@ -47,13 +47,13 @@ pub use stat::*;
 /// # Examples
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::hw::Hardware;
 ///
-/// // Count retired instructions on current process, all CPUs.
+/// // Count retired instructions in the current task on all CPUs.
 /// let event = Hardware::Instr;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

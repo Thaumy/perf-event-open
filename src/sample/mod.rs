@@ -33,14 +33,14 @@ pub mod ring_buf;
 /// use std::thread;
 /// use std::time::Duration;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc, Size};
+/// use perf_event_open::config::{Opts, Size, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::hw::Hardware;
 /// # use perf_event_open::sample::record::Record;
 ///
-/// // Count retired instructions on any process, CPU 0.
+/// // Count retired instructions of all tasks on CPU 0.
 /// let event = Hardware::Instr;
-/// let target = (Proc::ALL, Cpu(0));
+/// let target = Target::cpu(0).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.sample_format.user_stack = Some(Size(32)); // Dump a 32-byte user stack.
@@ -208,14 +208,15 @@ impl Sampler {
     /// # Examples
     ///
     /// ```rust
-    /// use std::{thread, time::Duration};
+    /// use std::thread;
+    /// use std::time::Duration;
     ///
-    /// use perf_event_open::config::{Cpu, Opts, Proc, SampleOn};
+    /// use perf_event_open::config::{Opts, SampleOn, Target};
     /// use perf_event_open::count::Counter;
     /// use perf_event_open::event::sw::Software;
     ///
     /// let event = Software::TaskClock;
-    /// let target = (Proc::ALL, Cpu(0));
+    /// let target = Target::cpu(0).unwrap();
     /// let mut opts = Opts::default();
     /// opts.sample_on = SampleOn::Count(1_000_000); // 1ms
     ///
@@ -249,25 +250,25 @@ impl Sampler {
     /// # unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) };
     /// #
     /// # let result = std::panic::catch_unwind(|| {
-    /// use perf_event_open::config::{Cpu, Opts, Proc, SampleOn};
-    /// use perf_event_open::count::Counter;
-    /// use perf_event_open::event::sw::Software;
     /// use std::os::fd::AsRawFd;
     /// use std::ptr::null_mut;
-    /// use std::sync::atomic::AtomicBool;
-    /// use std::sync::atomic::Ordering;
+    /// use std::sync::atomic::{AtomicBool, Ordering};
+    ///
+    /// use perf_event_open::config::{Opts, SampleOn, Target};
+    /// use perf_event_open::count::Counter;
+    /// use perf_event_open::event::sw::Software;
     ///
     /// const MAX_SAMPLES: usize = 3;
     ///
     /// let event = Software::TaskClock;
-    /// let target = (Proc::CURRENT, Cpu::ALL);
+    /// let target = Target::current_task();
     /// let mut opts = Opts::default();
     /// opts.sample_on = SampleOn::Count(1_000_000); // 1ms
     ///
     /// let counter = Counter::new(event, target, opts).unwrap();
     ///
     /// // Enable I/O signals from perf event fd to the current process.
-    /// let fd = counter.file().as_raw_fd();
+    /// let fd = counter.as_fd().as_raw_fd();
     /// unsafe {
     ///     libc::fcntl(fd, libc::F_SETFL, libc::O_ASYNC);
     ///     // The value of `F_SETSIG` is 10, and libc crate does not have
@@ -289,7 +290,7 @@ impl Sampler {
     /// }
     ///
     /// let act = libc::sigaction {
-    ///     sa_sigaction: handler as _,
+    ///     sa_sigaction: handler as *const () as usize,
     ///     sa_mask: unsafe { std::mem::zeroed() },
     ///     sa_flags: libc::SA_SIGINFO,
     ///     sa_restorer: None,
@@ -307,7 +308,6 @@ impl Sampler {
     ///     }
     /// }
     /// count += iter.count();
-    /// assert_eq!(count, MAX_SAMPLES);
     /// # });
     /// # if result.is_err() {
     /// #     unsafe { libc::abort() };

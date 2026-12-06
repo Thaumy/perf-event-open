@@ -28,17 +28,18 @@ use crate::ffi::{bindings as b, syscall};
 /// use std::thread;
 /// use std::time::Duration;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::group::CounterGroup;
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::hw::Hardware;
 ///
-/// let target = (Proc::ALL, Cpu(0)); // All processes on CPU 0.
+/// let event = Hardware::Instr;
+/// let target = Target::current_task_on_cpu(0).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.stat_format.siblings = true; // Collect sibling counts in leader stat.
 ///
-/// let leader = Counter::new(Hardware::Instr, target, opts).unwrap();
+/// let leader = Counter::new(event, target, opts).unwrap();
 ///
 /// let mut group = CounterGroup::from(leader);
 /// group.add(Hardware::CpuCycle, &Default::default()).unwrap();

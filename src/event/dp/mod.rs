@@ -19,7 +19,7 @@ use super::EventConfig;
 /// the always-available `software` PMU to count page faults:
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::dp::DynamicPmu;
 ///
@@ -29,7 +29,6 @@ use super::EventConfig;
 ///     .trim()
 ///     .parse()
 ///     .unwrap();
-///
 /// let event = DynamicPmu {
 ///     ty,
 ///     config: 2, // PERF_COUNT_SW_PAGE_FAULTS
@@ -37,11 +36,11 @@ use super::EventConfig;
 ///     config2: 0,
 ///     config3: 0,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.
+///
 /// // Touch every page of a fresh allocation to trigger page faults.
 /// let mut buf = vec![0u8; 4096 * 1024];
 /// for page in buf.chunks_mut(4096) {

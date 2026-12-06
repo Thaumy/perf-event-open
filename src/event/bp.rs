@@ -14,7 +14,7 @@ use crate::ffi::bindings as b;
 /// Count writes to a variable by watching its address:
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::bp::{Breakpoint, Len, Type};
 ///
@@ -25,8 +25,7 @@ use crate::ffi::bindings as b;
 ///     ty: Type::W(Len::_8),
 ///     addr: &var as *const u64 as u64,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

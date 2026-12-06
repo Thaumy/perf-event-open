@@ -19,13 +19,13 @@ const BUILD_ID_SIZE_MAX: usize = 20;
 /// ```rust
 /// use std::ptr::null_mut;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 /// # use perf_event_open::sample::record::Record;
 ///
 /// let event = Software::Dummy;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 ///
 /// let mut opts = Opts::default();
 /// opts.extra_record.mmap.code = true; // Capture executable mmaps.

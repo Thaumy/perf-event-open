@@ -13,14 +13,14 @@ use super::{RecordId, Task};
 /// use std::thread;
 /// use std::time::Duration;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 /// # use perf_event_open::sample::record::ctx::Switch;
 /// # use perf_event_open::sample::record::Record;
 ///
 /// let event = Software::Dummy;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 ///
 /// let mut opts = Opts::default();
 /// opts.extra_record.ctx_switch = true;
