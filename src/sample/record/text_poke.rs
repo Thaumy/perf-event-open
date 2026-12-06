@@ -12,12 +12,12 @@ use super::RecordId;
 /// use std::fs::File;
 /// use std::os::fd::AsRawFd;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc, WakeUpOn};
+/// use perf_event_open::config::{Opts, Target, WakeUpOn};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 ///
 /// let event = Software::Dummy;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 ///
 /// let mut opts = Opts::default();
 /// opts.wake_up.on = WakeUpOn::Bytes(1);
@@ -32,7 +32,11 @@ use super::RecordId;
 /// let file = File::open("register_kprobe_module.ko").unwrap();
 /// unsafe {
 ///     libc::syscall(libc::SYS_finit_module, file.as_raw_fd(), c"".as_ptr(), 0);
-///     libc::syscall(libc::SYS_delete_module, c"register_kprobe_module".as_ptr(), 0);
+///     libc::syscall(
+///         libc::SYS_delete_module,
+///         c"register_kprobe_module".as_ptr(),
+///         0,
+///     );
 /// }
 ///
 /// for it in sampler.iter().unwrap() {

@@ -28,17 +28,18 @@ use crate::ffi::{bindings as b, syscall};
 /// use std::thread;
 /// use std::time::Duration;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::group::CounterGroup;
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::hw::Hardware;
 ///
-/// let target = (Proc::ALL, Cpu(0)); // All processes on CPU 0.
+/// let event = Hardware::Instr;
+/// let target = Target::cpu(0).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.stat_format.siblings = true; // Collect sibling counts in leader stat.
 ///
-/// let leader = Counter::new(Hardware::Instr, target, opts).unwrap();
+/// let leader = Counter::new(event, target, opts).unwrap();
 ///
 /// let mut group = CounterGroup::from(leader);
 /// group.add(Hardware::CpuCycle, &Default::default()).unwrap();
@@ -98,6 +99,11 @@ impl CounterGroup {
     /// Add sibling event to group.
     ///
     /// All siblings share the same [target][crate::config::Target] with the group leader.
+    ///
+    /// For a current-task target (TID `0`), add siblings on the thread that opened
+    /// the leader. The kernel resolves `0` to the calling thread, so adding a sibling
+    /// from another thread fails with [`ErrorKind::InvalidInput`][io::ErrorKind::InvalidInput].
+    /// For cross-thread setup, open the leader with an explicit TID.
     pub fn add(
         &mut self,
         event: impl TryInto<Event, Error = io::Error>,
@@ -133,8 +139,8 @@ impl CounterGroup {
         )?;
 
         let read_buf = {
-            // `group::StatFormat` has no `PERF_FORMAT_GROUP` for sibling events, so
-            // setting `group_size` to 1 is safe.
+            // `config::sibling::StatFormat` has no `PERF_FORMAT_GROUP` for sibling events,
+            // so setting `group_size` to 1 is safe.
             let size = Stat::read_buf_size(1, attr.read_format);
             // `size` must be a multiple of 8 bytes; otherwise, `div_ceil` must be used.
             vec![0; size / size_of::<u64>()].into_boxed_slice()

@@ -21,7 +21,7 @@ const RETPROBE_PATH: &str = "/sys/bus/event_source/devices/uprobe/format/retprob
 /// Running this example may require root privileges.
 ///
 /// ```rust, no_run
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::dp::Uprobe;
 ///
@@ -55,8 +55,7 @@ const RETPROBE_PATH: &str = "/sys/bus/event_source/devices/uprobe/format/retprob
 ///     path: c"/proc/self/exe",
 ///     offset,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.
@@ -118,7 +117,7 @@ impl TryFrom<Uprobe> for Event {
 /// Running this example may require root privileges.
 ///
 /// ```rust, no_run
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::dp::Uretprobe;
 ///
@@ -152,8 +151,7 @@ impl TryFrom<Uprobe> for Event {
 ///     path: c"/proc/self/exe",
 ///     offset,
 /// };
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

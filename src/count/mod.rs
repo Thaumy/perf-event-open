@@ -47,13 +47,13 @@ pub use stat::*;
 /// # Examples
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::hw::Hardware;
 ///
-/// // Count retired instructions on current process, all CPUs.
+/// // Count retired instructions in the current task on all CPUs.
 /// let event = Hardware::Instr;
-/// let target = (Proc::CURRENT, Cpu::ALL);
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.
@@ -118,7 +118,7 @@ impl Counter {
         })
     }
 
-    /// Enables all counters created by the current process.
+    /// Enables all counters created by the calling task.
     pub fn enable_all() -> Result<()> {
         #[cfg(any(target_os = "linux", target_os = "android"))]
         return crate::ffi::linux_syscall::prctl(libc::PR_TASK_PERF_EVENTS_ENABLE);
@@ -126,7 +126,7 @@ impl Counter {
         return Err(ErrorKind::Unsupported.into());
     }
 
-    /// Disables all counters created by the current process.
+    /// Disables all counters created by the calling task.
     pub fn disable_all() -> Result<()> {
         #[cfg(any(target_os = "linux", target_os = "android"))]
         return crate::ffi::linux_syscall::prctl(libc::PR_TASK_PERF_EVENTS_DISABLE);
@@ -166,8 +166,8 @@ impl Counter {
         Sampler::new(Arc::clone(&self.perf), attr, exp)
     }
 
-    /// Returns the file handle opened by [`perf_event_open`](https://man7.org/linux/man-pages/man2/perf_event_open.2.html)
-    /// system call for the current event.
+    /// Returns the event's file descriptor opened by
+    /// [`perf_event_open`](https://man7.org/linux/man-pages/man2/perf_event_open.2.html).
     ///
     /// This might be useful if we want to interact with the handle directly.
     pub fn as_fd(&self) -> BorrowedFd<'_> {
@@ -268,9 +268,9 @@ impl Counter {
         Ok(stat)
     }
 
-    /// Attach a BPF program to an existing kprobe tracepoint event.
+    /// Attach a BPF program to this event.
     ///
-    /// The argument is a BPF program file that was created by a previous
+    /// The argument is a BPF program file descriptor that was created by a previous
     /// [`bpf`](https://man7.org/linux/man-pages/man2/bpf.2.html) system call.
     ///
     /// Since `linux-4.1`: <https://github.com/torvalds/linux/commit/2541517c32be2531e0da59dfd7efc1ce844644f5>
@@ -294,7 +294,7 @@ impl Counter {
         };
     }
 
-    /// Queries BPF programs attached to the existing kprobe tracepoint event
+    /// Queries BPF programs attached to the underlying tracepoint event
     /// and returns their IDs.
     ///
     /// If the buffer is not large enough to contain all IDs, it also indicates

@@ -78,7 +78,7 @@ impl Target {
         })
     }
 
-    /// Monitor the sepcified `cgroup_fd` on `cpu`.
+    /// Monitor the cgroup identified by `cgroup_fd` on `cpu`.
     ///
     /// For instance, if the cgroup to monitor is called test, then a file descriptor
     /// opened on `/dev/cgroup/test` should be passed (assuming cgroupfs is mounted

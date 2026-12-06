@@ -12,7 +12,7 @@ use crate::ffi::deref_offset;
 /// use std::sync::mpsc::channel;
 /// use std::thread;
 ///
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::sw::Software;
 /// # use perf_event_open::sample::record::Record;
@@ -29,7 +29,7 @@ use crate::ffi::deref_offset;
 /// });
 ///
 /// let event = Software::Dummy;
-/// let target = (Proc(tid_rx.recv().unwrap() as _), Cpu::ALL);
+/// let target = Target::task(tid_rx.recv().unwrap() as _).unwrap();
 ///
 /// let mut opts = Opts::default();
 /// opts.extra_record.task = true;

@@ -10,14 +10,13 @@ use crate::ffi::bindings as b;
 /// Count L1 data cache read misses while walking a large buffer:
 ///
 /// ```rust
-/// use perf_event_open::config::{Cpu, Opts, Proc};
+/// use perf_event_open::config::{Opts, Target};
 /// use perf_event_open::count::Counter;
 /// use perf_event_open::event::hw::{Hardware, Op, OpResult, Type};
 ///
-/// // Count L1 data cache read misses on the current process, all CPUs.
+/// // Count L1 data cache read misses in the current task on all CPUs.
 /// let event = Hardware::Cache(Type::L1d, Op::Read, OpResult::Miss);
-/// let target = (Proc::CURRENT, Cpu::ALL);
-///
+/// let target = Target::current_task();
 /// let counter = Counter::new(event, target, Opts::default()).unwrap();
 ///
 /// counter.enable().unwrap(); // Start the counter.

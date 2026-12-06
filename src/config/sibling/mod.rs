@@ -124,7 +124,7 @@ pub struct OnSample {
 
     // Must be used together with `remove_on_exec`:
     // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L12538
-    /// Enables synchronous signal delivery of `SIGTRAP` to the target process on event
+    /// Enables synchronous signal delivery of `SIGTRAP` to the monitored task on event
     /// overflow.
     ///
     /// Same as [`Opts::sigtrap_on_sample`][super::Opts::sigtrap_on_sample],
