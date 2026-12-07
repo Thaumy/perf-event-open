@@ -2,7 +2,7 @@ mod bindgen;
 mod version;
 
 use std::path::Path;
-use std::{fs, io};
+use std::{fs, io, str};
 
 use anyhow::{Context, Result};
 use diffy::create_patch;
@@ -35,7 +35,7 @@ fn main() -> Result<()> {
             // linux-6.13 -> 6.13 -> 6, 13
             let mut versions = file_name.as_bytes()["linux-".len()..]
                 .split(|b| *b == b'.')
-                .flat_map(|it| std::str::from_utf8(it).ok())
+                .flat_map(|it| str::from_utf8(it).ok())
                 .flat_map(|it| it.parse::<usize>().ok());
             let major = versions
                 .next()

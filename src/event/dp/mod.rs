@@ -4,6 +4,7 @@ mod up;
 use std::fs::File;
 use std::io::{Error, Read, Result, Seek, SeekFrom};
 use std::path::Path;
+use std::str;
 
 pub use kp::*;
 pub use up::*;
@@ -86,7 +87,7 @@ where
         }
         acc.extend(buf);
     }
-    let bit = unsafe { std::str::from_utf8_unchecked(&acc) };
+    let bit = unsafe { str::from_utf8_unchecked(&acc) };
 
     bit.parse::<u32>().map_err(Error::other)
 }
@@ -108,7 +109,7 @@ where
         }
         acc.extend(buf);
     }
-    let bit = unsafe { std::str::from_utf8_unchecked(&acc) };
+    let bit = unsafe { str::from_utf8_unchecked(&acc) };
 
     bit.parse::<u8>().map_err(Error::other)
 }
