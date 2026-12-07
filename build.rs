@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::{env, fs, io};
+use std::{env, fs, io, str};
 
 use anyhow::{Context, Result};
 use diffy::{apply, Patch};
@@ -31,7 +31,7 @@ fn main() -> Result<()> {
             // linux-6.13.rs.patch -> 6.13.rs.patch -> 6, 13, ..
             let mut versions = file_name.as_bytes()["linux-".len()..]
                 .split(|b| *b == b'.')
-                .flat_map(|it| std::str::from_utf8(it).ok())
+                .flat_map(|it| str::from_utf8(it).ok())
                 .flat_map(|it| it.parse::<usize>().ok());
             let major = versions
                 .next()
