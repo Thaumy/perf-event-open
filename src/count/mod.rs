@@ -1,9 +1,8 @@
 use std::borrow::Borrow;
 use std::cell::UnsafeCell;
 use std::ffi::CStr;
-use std::fs::File;
 use std::io::{self, Error, ErrorKind, Result};
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd};
 use std::sync::Arc;
 use std::{ptr, slice};
 
@@ -74,7 +73,7 @@ pub use stat::*;
 pub struct Counter {
     pub(crate) target: Target,
     pub(crate) attr: UnsafeCell<Attr>,
-    pub(crate) perf: Arc<File>,
+    pub(crate) perf: Arc<OwnedFd>,
     pub(crate) read_buf: UnsafeCell<Box<[u64]>>,
 }
 
@@ -171,8 +170,8 @@ impl Counter {
     /// system call for the current event.
     ///
     /// This might be useful if we want to interact with the handle directly.
-    pub fn file(&self) -> &File {
-        &self.perf
+    pub fn as_fd(&self) -> BorrowedFd<'_> {
+        self.perf.as_fd()
     }
 
     /// Returns the event ID.
@@ -188,7 +187,7 @@ impl Counter {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_ID as u64,
             id_addr
         )?;
@@ -203,7 +202,7 @@ impl Counter {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_ENABLE as u64,
             0
         )?;
@@ -217,7 +216,7 @@ impl Counter {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_DISABLE as u64,
             0
         )?;
@@ -232,7 +231,7 @@ impl Counter {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_RESET as u64,
             0
         )?;
@@ -254,7 +253,7 @@ impl Counter {
             unsafe { slice::from_raw_parts_mut(buf_ptr, buf_size) }
         };
 
-        let n: Result<usize> = syscall!(read, &self.perf, buf);
+        let n: Result<usize> = syscall!(read, self.perf.as_fd(), buf);
         // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L5799
         if n? == 0 {
             return Err(ErrorKind::UnexpectedEof.into());
@@ -275,15 +274,14 @@ impl Counter {
     /// [`bpf`](https://man7.org/linux/man-pages/man2/bpf.2.html) system call.
     ///
     /// Since `linux-4.1`: <https://github.com/torvalds/linux/commit/2541517c32be2531e0da59dfd7efc1ce844644f5>
-    pub fn attach_bpf(&self, file: &File) -> Result<()> {
+    pub fn attach_bpf(&self, fd: BorrowedFd<'_>) -> Result<()> {
         #[cfg(feature = "linux-4.1")]
         {
-            use std::os::fd::AsRawFd;
-            let fd = file.as_raw_fd();
+            let fd = fd.as_raw_fd();
             syscall!(
                 unsafe,
                 ioctl_arg,
-                &self.perf,
+                self.perf.as_fd(),
                 b::PERF_IOC_OP_SET_BPF as u64,
                 fd as u64,
             )?;
@@ -291,7 +289,7 @@ impl Counter {
         }
         #[cfg(not(feature = "linux-4.1"))]
         return {
-            let _ = file;
+            let _ = fd;
             Err(ErrorKind::Unsupported.into())
         };
     }
@@ -325,7 +323,7 @@ impl Counter {
             match syscall!(
                 unsafe,
                 ioctl_arg,
-                &self.perf,
+                self.perf.as_fd(),
                 b::PERF_IOC_OP_QUERY_BPF as u64,
                 buf_addr,
             ) {
@@ -380,7 +378,7 @@ impl Counter {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_SET_FILTER as u64,
             filter_addr
         )?;
@@ -425,7 +423,7 @@ impl Counter {
             syscall!(
                 unsafe,
                 ioctl_arg,
-                &self.perf,
+                self.perf.as_fd(),
                 b::PERF_IOC_OP_MODIFY_ATTRS as u64,
                 attr_addr
             )?;

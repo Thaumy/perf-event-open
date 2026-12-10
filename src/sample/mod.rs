@@ -1,6 +1,6 @@
 use std::cell::UnsafeCell;
-use std::fs::File;
 use std::io::{Error, ErrorKind, Result};
+use std::os::fd::{AsFd, OwnedFd};
 use std::ptr::addr_of_mut;
 use std::sync::atomic::{compiler_fence, AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -60,7 +60,7 @@ pub mod ring_buf;
 /// }
 /// ```
 pub struct Sampler {
-    perf: Arc<File>,
+    perf: Arc<OwnedFd>,
     mmap: Mmap,
     parser: Parser,
     iter_alive: UnsafeCell<bool>,
@@ -68,7 +68,7 @@ pub struct Sampler {
 }
 
 impl Sampler {
-    pub(super) fn new(perf: Arc<File>, attr: &Attr, exp: u8) -> Result<Self> {
+    pub(super) fn new(perf: Arc<OwnedFd>, attr: &Attr, exp: u8) -> Result<Self> {
         let Some(len) = 2_usize
             .checked_pow(exp as u32)
             .and_then(|n| n.checked_add(1))
@@ -76,7 +76,7 @@ impl Sampler {
         else {
             return Err(Error::other("allocation size overflow"));
         };
-        let mmap = Mmap::new(&perf, len, 0)?;
+        let mmap = Mmap::new(perf.as_fd(), len, 0)?;
 
         Ok(Sampler {
             perf,
@@ -117,7 +117,7 @@ impl Sampler {
 
         Some(Iter(CowIter {
             rb,
-            perf: &self.perf,
+            perf: self.perf.as_fd(),
             parser: &self.parser,
             alive: iter_alive,
         }))
@@ -145,8 +145,9 @@ impl Sampler {
             return Err(Error::new(ErrorKind::AlreadyExists, error));
         }
 
+        let perf = self.perf.as_fd();
         let metadata = self.mmap.as_ptr() as *mut Metadata;
-        match unsafe { AuxTracer::new(aux_tracer_alive, &self.perf, metadata, exp) } {
+        match unsafe { AuxTracer::new(aux_tracer_alive, perf, metadata, exp) } {
             Ok(o) => Ok(o),
             Err(e) => {
                 unsafe { *aux_tracer_alive = false };
@@ -171,7 +172,7 @@ impl Sampler {
             syscall!(
                 unsafe,
                 ioctl_arg,
-                &self.perf,
+                self.perf.as_fd(),
                 b::PERF_IOC_OP_PAUSE_OUTPUT as u64,
                 1
             )?;
@@ -190,7 +191,7 @@ impl Sampler {
             syscall!(
                 unsafe,
                 ioctl_arg,
-                &self.perf,
+                self.perf.as_fd(),
                 b::PERF_IOC_OP_PAUSE_OUTPUT as u64,
                 0
             )?;
@@ -318,7 +319,7 @@ impl Sampler {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_REFRESH as u64,
             max_samples as u64
         )?;
@@ -337,7 +338,7 @@ impl Sampler {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.perf,
+            self.perf.as_fd(),
             b::PERF_IOC_OP_PERIOD as u64,
             addr,
         )?;
