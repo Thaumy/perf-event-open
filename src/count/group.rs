@@ -2,7 +2,7 @@ use std::borrow::Borrow;
 use std::cell::UnsafeCell;
 use std::io::{self, Result};
 use std::mem;
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsFd, AsRawFd};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -177,7 +177,7 @@ impl CounterGroup {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.leader.perf,
+            self.leader.perf.as_fd(),
             b::PERF_IOC_OP_ENABLE as u64,
             b::PERF_IOC_FLAG_GROUP as u64,
         )?;
@@ -189,7 +189,7 @@ impl CounterGroup {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.leader.perf,
+            self.leader.perf.as_fd(),
             b::PERF_IOC_OP_DISABLE as u64,
             b::PERF_IOC_FLAG_GROUP as u64,
         )?;
@@ -201,7 +201,7 @@ impl CounterGroup {
         syscall!(
             unsafe,
             ioctl_arg,
-            &self.leader.perf,
+            self.leader.perf.as_fd(),
             b::PERF_IOC_OP_RESET as u64,
             b::PERF_IOC_FLAG_GROUP as u64,
         )?;

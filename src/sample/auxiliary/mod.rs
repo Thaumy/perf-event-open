@@ -1,6 +1,6 @@
 use std::cell::UnsafeCell;
-use std::fs::File;
 use std::io::Result;
+use std::os::fd::BorrowedFd;
 use std::sync::atomic::AtomicU64;
 use std::{ptr, slice};
 
@@ -79,20 +79,21 @@ pub struct AuxTracer<'a> {
     tail: &'a AtomicU64,
     head: &'a AtomicU64,
     mmap: Mmap,
-    perf: &'a File,
+    perf: BorrowedFd<'a>,
     iter_alive: UnsafeCell<bool>,
 }
 
 impl<'a> AuxTracer<'a> {
     pub(crate) unsafe fn new(
         aux_tracer_alive: *mut bool,
-        perf: &'a File,
+        perf: BorrowedFd<'a>,
         metadata: *mut Metadata,
         exp: u8,
     ) -> Result<Self> {
         #[cfg(feature = "linux-4.1")]
         return {
             use std::io::Error;
+            use std::os::fd::AsFd;
             use std::ptr::addr_of_mut;
 
             use crate::ffi::PAGE_SIZE;
@@ -107,7 +108,7 @@ impl<'a> AuxTracer<'a> {
             unsafe { (*metadata).aux_size = len as _ };
             unsafe { (*metadata).aux_offset = aux_offset };
 
-            let mmap = Mmap::new(perf, len, aux_offset as _)?;
+            let mmap = Mmap::new(perf.as_fd(), len, aux_offset as _)?;
             let tail = unsafe { AtomicU64::from_ptr(addr_of_mut!((*metadata).aux_tail)) };
             let head = unsafe { AtomicU64::from_ptr(addr_of_mut!((*metadata).aux_head)) };
 

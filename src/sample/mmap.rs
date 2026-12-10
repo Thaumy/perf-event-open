@@ -1,5 +1,5 @@
-use std::fs::File;
 use std::io::Result;
+use std::os::fd::BorrowedFd;
 use std::ptr::{null_mut, NonNull};
 
 use crate::ffi::syscall;
@@ -10,7 +10,7 @@ pub struct Mmap {
 }
 
 impl Mmap {
-    pub fn new(file: &File, len: usize, offset: usize) -> Result<Self> {
+    pub fn new(fd: BorrowedFd<'_>, len: usize, offset: usize) -> Result<Self> {
         let prot = libc::PROT_READ | libc::PROT_WRITE;
         // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L6582
         let flags = libc::MAP_SHARED;
@@ -21,7 +21,7 @@ impl Mmap {
             len,
             prot,
             flags,
-            file,
+            fd,
             offset as i64,
         )?;
 

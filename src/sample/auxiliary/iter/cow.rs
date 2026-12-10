@@ -1,7 +1,7 @@
-use std::fs::File;
 use std::future::Future;
 use std::io::Result;
 use std::num::NonZeroUsize;
+use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
@@ -18,7 +18,7 @@ use crate::sample::ring_buf::CowChunk;
 /// Same as [COW record iterator][crate::sample::iter::CowIter], but for AUX area.
 pub struct CowIter<'a> {
     pub(in crate::sample::auxiliary) rb: RingBuf<'a>,
-    pub(in crate::sample::auxiliary) perf: &'a File,
+    pub(in crate::sample::auxiliary) perf: BorrowedFd<'a>,
     pub(in crate::sample::auxiliary) alive: *mut bool,
 }
 
@@ -51,14 +51,24 @@ impl<'a> CowIter<'a> {
                 events: libc::EPOLLIN as _,
                 u64: 0,
             };
-            epoll_ctl(&epoll, libc::EPOLL_CTL_ADD, self.perf, &mut event)?;
+            epoll_ctl(
+                epoll.as_fd(),
+                libc::EPOLL_CTL_ADD,
+                self.perf.as_fd(),
+                &mut event,
+            )?;
 
             let close = eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC)?;
             let mut event = libc::epoll_event {
                 events: libc::EPOLLIN as _,
                 u64: 1,
             };
-            epoll_ctl(&epoll, libc::EPOLL_CTL_ADD, &close, &mut event)?;
+            epoll_ctl(
+                epoll.as_fd(),
+                libc::EPOLL_CTL_ADD,
+                close.as_fd(),
+                &mut event,
+            )?;
 
             let wait = Arc::new(Wait {
                 close,
@@ -72,7 +82,8 @@ impl<'a> CowIter<'a> {
                     let mut events = [MaybeUninit::uninit()];
 
                     loop {
-                        let Ok(event) = epoll_wait(&epoll, &mut events, -1).map(|it| &it[0]) else {
+                        let Ok(event) = epoll_wait(epoll.as_fd(), &mut events, -1).map(|it| &it[0])
+                        else {
                             continue; // Error can only be `EINTR`, ignore it and try again.
                         };
                         if event.u64 == 1 {
@@ -108,7 +119,7 @@ impl Drop for CowIter<'_> {
 }
 
 pub struct Wait {
-    close: File,
+    close: OwnedFd,
     state: AtomicU8,
     waker: AtomicWaker,
 }
@@ -210,6 +221,6 @@ impl<'a> AsyncCowIter<'a> {
 
 impl Drop for AsyncCowIter<'_> {
     fn drop(&mut self) {
-        let _: Result<()> = syscall!(eventfd_write, &self.wait.close, 1);
+        let _: Result<()> = syscall!(eventfd_write, self.wait.close.as_fd(), 1);
     }
 }
