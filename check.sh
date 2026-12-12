@@ -45,6 +45,7 @@ check linux-5.5
 check linux-5.4
 check linux-5.1
 check linux-4.17
+check linux-4.16
 check linux-4.15
 check linux-4.14
 check linux-4.12
