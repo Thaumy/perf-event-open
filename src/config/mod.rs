@@ -162,7 +162,7 @@ pub struct Opts {
     /// let target = (Proc(pid_rx.recv().unwrap() as _), Cpu::ALL);
     ///
     /// let mut opts = Opts::default();
-    /// opts.sample_on = SampleOn::Freq(1000);
+    /// opts.sample_on = SampleOn::Freq(997);
     /// opts.sigtrap_on_sample = Some(SigData(SIG_DATA)); // Send SIGTRAP to the target when sampling.
     /// opts.on_execve = Some(OnExecve::Remove); // Must be used together with `sigtrap_on_sample`.
     ///
@@ -298,6 +298,8 @@ impl StatFormat {
 // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L5944
 // https://github.com/torvalds/linux/blob/v6.13/kernel/events/core.c#L10036
 /// Controls when to generate a [sample record][crate::sample::record::sample::Sample].
+///
+/// It's recommended to use a prime or non-round value to reduce phase-locking.
 ///
 /// Defaults to `Count(0)` (no sample mode in `perf record` command), set it to
 /// the desired rate to generate sample records.
@@ -866,7 +868,7 @@ pub struct WakeUp {
 /// let target = (Proc::ALL, Cpu(0));
 ///
 /// let mut opts = Opts::default();
-/// opts.sample_on = SampleOn::Freq(1000);
+/// opts.sample_on = SampleOn::Freq(997);
 /// // Wake up asynchronous iterators on every sample.
 /// opts.wake_up.on = WakeUpOn::Samples(1);
 ///

@@ -15,7 +15,7 @@
 //! let target = (Proc::CURRENT, Cpu::ALL);
 //!
 //! let mut opts = Opts::default();
-//! opts.sample_on = SampleOn::Freq(1000); // 1000 samples per second.
+//! opts.sample_on = SampleOn::Freq(997); // 997 samples per second.
 //! opts.sample_format.user_stack = Some(Size(8)); // Dump an 8-byte user stack in each sample.
 //!
 //! let counter = Counter::new(event, target, opts).unwrap();
