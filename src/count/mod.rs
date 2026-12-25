@@ -359,8 +359,8 @@ impl Counter {
         };
     }
 
-    /// Add an ftrace filter to the current event.
-    pub fn with_ftrace_filter(&self, filter: &CStr) -> Result<()> {
+    /// Set an ftrace filter on a tracing event or an address filter on a supported PMU event.
+    pub fn set_filter(&self, filter: &CStr) -> Result<()> {
         // The following ioctl op simply copies the filter bytes to
         // kernel space, so it does not violate immutability.
         let filter_addr = filter.as_ptr() as u64;
